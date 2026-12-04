@@ -121,8 +121,9 @@ cron jobs at the same work: each job should have exactly one caller.
 ## Known gaps (flagged, not fixed)
 
 - CI: backend unit tests (`.github/workflows/backend-tests.yml`) and mobile
-  type-check + jest + lint (`.github/workflows/mobile-checks.yml`; lint is
-  report-only until it's clean). There is no backend lint yet. The backend
+  type-check + jest (`.github/workflows/mobile-checks.yml`). There is no lint
+  in either app yet (ESLint isn't installed in `mobile/`, so `expo lint`
+  can't run). Some mobile tests leave timers open; CI uses `--forceExit`. The backend
   tests stub the database, so none of them exercise real Mongo queries.
 - The `/join/:token` group-invite landing page
   (`backend/src/server.js`) is hardcoded to the production domain and
