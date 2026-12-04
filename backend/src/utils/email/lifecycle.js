@@ -18,6 +18,9 @@ export const STALE_MS = 5 * DAY;
 export const WINDOW_START_HOUR = 9;  // 9:00 AM local, inclusive
 export const WINDOW_END_HOUR = 19;   // 7:00 PM local, exclusive
 export const MAX_SENDS_PER_RUN = 60;
+// Account-wide ceiling per rolling 24h (LIFECYCLE_EMAILS_DAILY_CAP). Resend Free
+// stops ALL sending at 100/day, so the default leaves room for other mail.
+export const DEFAULT_DAILY_CAP = 80;
 const SEND_CONCURRENCY = 5;
 const FALLBACK_ZONE = "America/Denver";
 
@@ -76,6 +79,16 @@ export const shouldStop = (key, user) => {
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const hasUsableEmail = (user) => typeof user.email === "string" && EMAIL_RE.test(user.email);
+
+/** Env value → cap. Missing, non-numeric or negative falls back to the default; 0 pauses sending. */
+export const parseDailyCap = (raw) => {
+  const n = Math.floor(Number(raw));
+  return raw === undefined || raw === "" || !Number.isFinite(n) || n < 0 ? DEFAULT_DAILY_CAP : n;
+};
+
+/** How many emails this run may send, given the cap and what went out in the last 24h. */
+export const runBudget = (cap, sentLast24h, maxPerRun = MAX_SENDS_PER_RUN) =>
+  Math.max(0, Math.min(maxPerRun, cap - sentLast24h));
 
 // ---------- unsubscribe tokens ----------
 
@@ -272,13 +285,18 @@ export const processDueEmails = async ({ dryRun = false, now = new Date() } = {}
     }
   }
 
+  const sentLast24h = await EmailLog.countDocuments({ status: "sent", sentAt: { $gte: new Date(now.getTime() - DAY) } });
+  const budget = runBudget(parseDailyCap(process.env.LIFECYCLE_EMAILS_DAILY_CAP), sentLast24h);
+  stats.sentLast24h = sentLast24h;
+  stats.budget = budget;
+
   // oldest-due first: when two emails land the same day, the older goes today, the newer waits
   candidates.sort((a, b) => a.dueAt - b.dueAt);
 
   const chosen = [];
   const usersThisRun = new Set();
   for (const c of candidates) {
-    if (chosen.length >= MAX_SENDS_PER_RUN) break;
+    if (chosen.length >= budget) break;
     stats.considered++;
     const id = String(c.user._id);
     if (usersThisRun.has(id)) continue; // at most one email per user per run
