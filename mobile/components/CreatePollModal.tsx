@@ -168,7 +168,7 @@ const CreatePollModal = ({ visible, onClose, groupId, timezone }: CreatePollModa
 
     const filledOptionCount = options.filter(o => o.trim().length > 0).length;
     const [quick, setQuick] = useState<QuickExpiry>('1d');
-    const hasExpiry = quick === 'none' || (!!expiryDate && !!expiryTime);
+    const hasExpiry = quick !== 'custom' || (!!expiryDate && !!expiryTime);
     const canStartPoll = prompt.trim().length > 0 && filledOptionCount >= MIN_OPTIONS && hasExpiry;
 
     const resetAndClose = () => {
