@@ -21,12 +21,12 @@ One sensible way: dashboard settings by the owner, plus small CI/workflow edits 
 
 ## The work
 
-### Owner, in dashboards (Claude gives click paths and checks the result where a connector can)
+### Dashboards (owner's decision 2026-12-04: Claude does these, as long as nothing changes Production settings, variables or behaviour)
 1. **Atlas:** turn on the Free-cluster backup for `gt_2 / Cluster0` (daily snapshot, keeps 4).
-2. **Vercel:** Settings → Billing → Spend Management: set an alert (and a hard limit if you want one).
-3. **Google Cloud:** a billing budget with alerts at 50/90/100%, and quota caps on the Places API.
-4. **Resend:** decide on Pro before `LIFECYCLE_EMAILS_ENABLED=true` goes on in Production (see item 7).
-5. **Vercel Production:** confirm `REVENUECAT_ENTITLEMENT` is exactly `groupthat_premium` (audit 2026-12-03, #1). You read it, or tell Claude it may read that one value.
+2. **Vercel:** Settings → Billing → Spend Management: notification alerts only. No hard limit, because hitting it would pause Production.
+3. **Google Cloud:** a billing budget with email alerts at 50/90/100%. No Places quota caps, because a cap would make location search fail in Production when it's hit.
+4. **Resend:** stays on Free for now (owner's decision). Item 7's cap keeps the job under the 100/day limit.
+5. **Vercel Production:** Claude reads `REVENUECAT_ENTITLEMENT` (owner allowed reading that one value) and reports whether it is exactly `groupthat_premium`. A wrong value is reported, not changed.
 
 ### Claude, in a `feature/quick-wins` PR into `staging`
 6. **`.github/workflows/mobile-checks.yml`** (new). Runs on PRs and on pushes to `staging` that touch `mobile/**` or the workflow. Node 22, `yarn install --frozen-lockfile` (the app uses `yarn.lock`), then `npx tsc --noEmit` and `yarn test --ci`. `expo lint` runs too but doesn't fail the job at first (`continue-on-error`). Claude's call, because existing lint errors are unknown. Make it blocking once it's clean.
@@ -35,7 +35,7 @@ One sensible way: dashboard settings by the owner, plus small CI/workflow edits 
 9. **Docs fixes:** `PIPELINE.md` "Known gaps" matches reality; `README.md` uses `yarn` for the app (it says `npm ci`, but there's no `package-lock.json` in `mobile/`).
 
 ## Done when
-- Items 1–5 are confirmed by the owner (Atlas via the connector where possible).
+- Items 1–5 are done and checked by Claude.
 - The PR's own CI run shows `Mobile checks` and `Backend tests` green, including the new cap test.
 - The PR is merged into `staging`.
 
