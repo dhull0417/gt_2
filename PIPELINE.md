@@ -49,6 +49,10 @@ Clerk domains; only the production one is actively used.
   before it goes anywhere near `main`.
 - `feature/*` — short-lived, branch off `staging`, merge back into `staging`
   when ready.
+- `hotfix/*` — for an urgent production fix only. Branch off `main`, PR into
+  `main` (the source-branch check allows `staging` and `hotfix/*`), then merge
+  `main` back into `staging` the same day so the fix isn't lost or undone by
+  the next release.
 
 ## Making a schema change
 
@@ -109,15 +113,17 @@ recommendations, not a record of what is currently configured):
 | Clean up old meetups | `cleanup-meetups` | once a day | deletes meetups expired > 10 days |
 
 `send-lifecycle-emails` does nothing until `LIFECYCLE_EMAILS_ENABLED=true`.
+It sends at most `LIFECYCLE_EMAILS_DAILY_CAP` emails per rolling 24 hours
+(default 80; Resend Free stops all sending at 100/day for the account; `0` pauses it).
 Because Mongo is shared across environments, do not point two environments'
 cron jobs at the same work: each job should have exactly one caller.
 
 ## Known gaps (flagged, not fixed)
 
-- Backend CI only runs unit tests (`.github/workflows/backend-tests.yml`, same
-  command as `npm test` in `backend/`); mobile CI (`.github/workflows/mobile-checks.yml`)
-  runs `tsc --noEmit` and jest. There is no lint step. The backend tests stub the
-  database, so none of them exercise real Mongo queries.
+- CI: backend unit tests (`.github/workflows/backend-tests.yml`) and mobile
+  type-check + jest + lint (`.github/workflows/mobile-checks.yml`; lint is
+  report-only until it's clean). There is no backend lint yet. The backend
+  tests stub the database, so none of them exercise real Mongo queries.
 - The `/join/:token` group-invite landing page
   (`backend/src/server.js`) is hardcoded to the production domain and
   Android bundle ID/package name — deep-link testing against staging will
