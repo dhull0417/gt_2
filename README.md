@@ -24,7 +24,7 @@ npm run dev
 # App
 cd mobile
 cp .env.example .env.local
-npm ci
+yarn install
 npx expo start --dev-client
 ```
 
@@ -32,7 +32,7 @@ Checks that CI also runs:
 
 ```bash
 cd backend && npm test
-cd mobile && npx tsc --noEmit && npm test
+cd mobile && npx tsc --noEmit && yarn test
 ```
 
 Environment variables are managed by hand (Vercel, EAS and local `.env` files); see `PIPELINE.md`.
