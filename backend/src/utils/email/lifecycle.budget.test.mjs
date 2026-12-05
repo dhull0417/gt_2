@@ -12,6 +12,7 @@ const users = Array.from({ length: 5 }, (_, i) => ({
   lifecycle: { enrolledAt: new Date(now.getTime() - 10 * 60 * 1000) }, // U1 due
 }));
 let sentLast24h = 0;
+let countFilter = null;
 const chain = (rows) => ({ select: () => chain(rows), sort: () => chain(rows), lean: async () => rows });
 
 mock.module("../../models/user.model.js", { defaultExport: {
@@ -21,7 +22,7 @@ mock.module("../../models/group.model.js", { defaultExport: { findOne: () => cha
 mock.module("../../models/emailLog.model.js", { defaultExport: {
   find: () => chain([]),
   exists: async () => null,
-  countDocuments: async () => sentLast24h,
+  countDocuments: async (f) => { countFilter = f; return sentLast24h; },
 } });
 
 const L = await import("./lifecycle.js");
@@ -49,4 +50,16 @@ test("unset cap uses 80, limited by the per-run max", async () => {
   const r = await L.processDueEmails({ dryRun: true, now });
   assert.equal(r.budget, 60);
   assert.equal(r.wouldSend.length, 5);
+});
+
+test("the 24h count includes sent and still-pending claims in the window", async () => {
+  process.env.LIFECYCLE_EMAILS_DAILY_CAP = "80";
+  await L.processDueEmails({ dryRun: true, now });
+  const since = new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString();
+  assert.deepEqual(JSON.parse(JSON.stringify(countFilter)), {
+    $or: [
+      { status: "sent", sentAt: { $gte: since } },
+      { status: "pending", createdAt: { $gte: since } },
+    ],
+  });
 });

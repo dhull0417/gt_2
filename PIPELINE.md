@@ -40,7 +40,7 @@ Clerk domains; only the production one is actively used.
 ## Branching workflow
 
 - `main` — production. Protected: no direct pushes, only via a merged pull
-  request, and that PR's source branch must be `staging` (enforced by
+  request, and that PR's source branch must be `staging` or `hotfix/*` (enforced by
   `.github/workflows/verify-pr-source.yml` plus a required status check in
   branch protection). Repo admins can still bypass this in a genuine
   emergency — that bypass is deliberately left enabled, not a gap to close.
@@ -123,7 +123,9 @@ cron jobs at the same work: each job should have exactly one caller.
 - CI: backend unit tests (`.github/workflows/backend-tests.yml`) and mobile
   type-check + jest (`.github/workflows/mobile-checks.yml`). There is no lint
   in either app yet (ESLint isn't installed in `mobile/`, so `expo lint`
-  can't run). Some mobile tests leave timers open; CI uses `--forceExit`. The backend
+  can't run). Some mobile tests leave timers open; CI uses `--forceExit`.
+  Both test workflows use `paths:` filters, so don't make them required status
+  checks in branch protection: PRs that don't touch that folder would wait forever. The backend
   tests stub the database, so none of them exercise real Mongo queries.
 - The `/join/:token` group-invite landing page
   (`backend/src/server.js`) is hardcoded to the production domain and

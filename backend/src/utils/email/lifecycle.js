@@ -285,7 +285,12 @@ export const processDueEmails = async ({ dryRun = false, now = new Date() } = {}
     }
   }
 
-  const sentLast24h = await EmailLog.countDocuments({ status: "sent", sentAt: { $gte: new Date(now.getTime() - DAY) } });
+  // Pending claims count too: they are mid-send (or the process died after
+  // Resend accepted them), and an overlapping run must not reuse their slots.
+  const since = new Date(now.getTime() - DAY);
+  const sentLast24h = await EmailLog.countDocuments({
+    $or: [{ status: "sent", sentAt: { $gte: since } }, { status: "pending", createdAt: { $gte: since } }],
+  });
   const budget = runBudget(parseDailyCap(process.env.LIFECYCLE_EMAILS_DAILY_CAP), sentLast24h);
   stats.sentLast24h = sentLast24h;
   stats.budget = budget;
