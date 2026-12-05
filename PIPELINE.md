@@ -29,8 +29,10 @@ rules (since December 2026). Nothing they do can reach a production user.
   account. Keep both installed if you like; they're separate apps only in data.
 - **Test data:** sign in to a staging build, then from `backend/` run
   `node src/scripts/seedStaging.js --owner <your staging Clerk id> [--premium on|off]`.
-  It's safe to re-run. Phone sign-in on staging uses Clerk's test numbers (see
-  Clerk docs: numbers like +1 XXX-555-01XX with a fixed code), so no real texts.
+  It's safe to re-run. On staging, Clerk test mode is on: phone numbers
+  +1 (any area code) 555-0100 to 555-0199 and email addresses containing
+  `+clerk_test` (e.g. `you+clerk_test@gmail.com`) get no real text or email and
+  verify with the code **424242**. Use a real email if you want to see the email.
 - **Staging cron jobs** (cron-job.org, against the stable staging URL):
   reminder + auto-cancel every 15 minutes; regenerate, expire meetups, expire
   polls, cleanup and RSVP-open hourly; no lifecycle emails.
