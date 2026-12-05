@@ -19,7 +19,7 @@
       "environment": "preview"
     },
     "testflight": {
-      "extends": "preview",
+      "extends": "production",
       "distribution": "store",
       "autoIncrement": true
     },
