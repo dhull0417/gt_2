@@ -125,3 +125,23 @@ test("O3 lists the waitlist only when it is a Premium feature", () => {
   assert.doesNotMatch(renderEmail("O3", ctx()).text, /Waitlist/);
   assert.match(renderEmail("O3", ctx({ waitlistIsPremium: true })).text, /Waitlist/);
 });
+
+test("daily cap parses the env var, defaulting to 80", () => {
+  assert.equal(L.DEFAULT_DAILY_CAP, 80);
+  assert.equal(L.parseDailyCap(undefined), 80);
+  assert.equal(L.parseDailyCap(""), 80);
+  assert.equal(L.parseDailyCap("abc"), 80);
+  assert.equal(L.parseDailyCap("-5"), 80);
+  assert.equal(L.parseDailyCap("0"), 0);
+  assert.equal(L.parseDailyCap("250"), 250);
+  assert.equal(L.parseDailyCap("12.7"), 12);
+});
+
+test("run budget never exceeds the per-run max or goes negative", () => {
+  assert.equal(L.runBudget(80, 0), 60);
+  assert.equal(L.runBudget(80, 30), 50);
+  assert.equal(L.runBudget(80, 80), 0);
+  assert.equal(L.runBudget(80, 95), 0);
+  assert.equal(L.runBudget(0, 0), 0);
+  assert.equal(L.runBudget(500, 0, 10), 10);
+});

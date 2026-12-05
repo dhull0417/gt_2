@@ -40,7 +40,7 @@ Clerk domains; only the production one is actively used.
 ## Branching workflow
 
 - `main` — production. Protected: no direct pushes, only via a merged pull
-  request, and that PR's source branch must be `staging` (enforced by
+  request, and that PR's source branch must be `staging` or `hotfix/*` (enforced by
   `.github/workflows/verify-pr-source.yml` plus a required status check in
   branch protection). Repo admins can still bypass this in a genuine
   emergency — that bypass is deliberately left enabled, not a gap to close.
@@ -49,6 +49,10 @@ Clerk domains; only the production one is actively used.
   before it goes anywhere near `main`.
 - `feature/*` — short-lived, branch off `staging`, merge back into `staging`
   when ready.
+- `hotfix/*` — for an urgent production fix only. Branch off `main`, PR into
+  `main` (the source-branch check allows `staging` and `hotfix/*`), then merge
+  `main` back into `staging` the same day so the fix isn't lost or undone by
+  the next release.
 
 ## Making a schema change
 
@@ -109,15 +113,20 @@ recommendations, not a record of what is currently configured):
 | Clean up old meetups | `cleanup-meetups` | once a day | deletes meetups expired > 10 days |
 
 `send-lifecycle-emails` does nothing until `LIFECYCLE_EMAILS_ENABLED=true`.
+It sends at most `LIFECYCLE_EMAILS_DAILY_CAP` emails per rolling 24 hours
+(default 80; Resend Free stops all sending at 100/day for the account; `0` pauses it).
 Because Mongo is shared across environments, do not point two environments'
 cron jobs at the same work: each job should have exactly one caller.
 
 ## Known gaps (flagged, not fixed)
 
-- Backend CI only runs unit tests (`.github/workflows/backend-tests.yml`, same
-  command as `npm test` in `backend/`); mobile CI (`.github/workflows/mobile-checks.yml`)
-  runs `tsc --noEmit` and jest. There is no lint step. The backend tests stub the
-  database, so none of them exercise real Mongo queries.
+- CI: backend unit tests (`.github/workflows/backend-tests.yml`) and mobile
+  type-check + jest (`.github/workflows/mobile-checks.yml`). There is no lint
+  in either app yet (ESLint isn't installed in `mobile/`, so `expo lint`
+  can't run). Some mobile tests leave timers open; CI uses `--forceExit`.
+  Both test workflows use `paths:` filters, so don't make them required status
+  checks in branch protection: PRs that don't touch that folder would wait forever. The backend
+  tests stub the database, so none of them exercise real Mongo queries.
 - The `/join/:token` group-invite landing page
   (`backend/src/server.js`) is hardcoded to the production domain and
   Android bundle ID/package name — deep-link testing against staging will
