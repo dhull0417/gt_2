@@ -12,6 +12,7 @@ import dotenv from "dotenv";
 dotenv.config();
 
 import mongoose from "mongoose";
+import { assertSafeEnvironment } from "../config/guards.js";
 import Group from "../models/group.model.js";
 import User from "../models/user.model.js";
 import { isConfigured } from "../utils/supabaseAdmin.js";
@@ -21,6 +22,7 @@ async function run() {
     console.error("Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY first.");
     process.exit(1);
   }
+  assertSafeEnvironment();
   await mongoose.connect(process.env.MONGO_URI);
 
   const users = await User.find({}, "clerkId").lean();

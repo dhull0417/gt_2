@@ -3,10 +3,13 @@
 //   cd backend && node src/scripts/appVersionReport.js [days=14]
 import "dotenv/config";
 import mongoose from "mongoose";
+import { assertSafeEnvironment } from "../config/guards.js";
 import User from "../models/user.model.js";
 
 const days = Number(process.argv[2]) || 14;
 const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+
+assertSafeEnvironment();
 
 await mongoose.connect(process.env.MONGO_URI, { autoIndex: false });
 try {

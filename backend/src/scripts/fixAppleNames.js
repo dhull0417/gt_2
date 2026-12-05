@@ -16,11 +16,13 @@ import dotenv from "dotenv";
 dotenv.config();
 
 import mongoose from "mongoose";
+import { assertSafeEnvironment } from "../config/guards.js";
 import User from "../models/user.model.js";
 
 const looksLikeEmail = (value) => typeof value === "string" && value.includes("@");
 
 async function fixAppleNames() {
+  assertSafeEnvironment();
   await mongoose.connect(process.env.MONGO_URI);
   console.log("Connected to MongoDB.");
 

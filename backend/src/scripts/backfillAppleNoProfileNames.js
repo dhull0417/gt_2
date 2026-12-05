@@ -14,6 +14,7 @@ import dotenv from "dotenv";
 dotenv.config();
 
 import mongoose from "mongoose";
+import { assertSafeEnvironment } from "../config/guards.js";
 import { createClerkClient } from "@clerk/express";
 import User from "../models/user.model.js";
 
@@ -22,6 +23,7 @@ const clerkClient = createClerkClient({ secretKey: process.env.CLERK_SECRET_KEY 
 const isMissing = (value) => !value || value.trim() === "";
 
 async function backfillAppleNoProfileNames() {
+  assertSafeEnvironment();
   await mongoose.connect(process.env.MONGO_URI);
   console.log("Connected to MongoDB.");
 

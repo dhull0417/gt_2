@@ -10,6 +10,7 @@ import dotenv from "dotenv";
 dotenv.config();
 
 import mongoose from "mongoose";
+import { assertSafeEnvironment } from "../config/guards.js";
 import { DateTime } from "luxon";
 import Group from "../models/group.model.js";
 import Meetup from "../models/meetup.model.js";
@@ -27,6 +28,7 @@ const parseTimeString = (timeStr) => {
 };
 
 async function backfill() {
+  assertSafeEnvironment();
   await mongoose.connect(process.env.MONGO_URI);
   console.log("Connected to MongoDB.");
 
