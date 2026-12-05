@@ -6,6 +6,7 @@
 // the server uses), so the chats are deleted too.
 import "dotenv/config";
 import mongoose from "mongoose";
+import { assertSafeEnvironment } from "../config/guards.js";
 import Group from "../models/group.model.js";
 import Meetup from "../models/meetup.model.js";
 import { deleteGroupAndData } from "../utils/groupCleanup.js";
@@ -13,6 +14,8 @@ import { isConfigured } from "../utils/supabaseAdmin.js";
 import { findSampleGroups, summarize, deleteAll } from "./sampleGroups.js";
 
 const apply = process.argv.includes("--apply");
+
+assertSafeEnvironment();
 
 await mongoose.connect(process.env.MONGO_URI, { autoIndex: false });
 try {

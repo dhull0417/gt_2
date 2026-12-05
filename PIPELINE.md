@@ -2,40 +2,56 @@
 
 ## Current environment matrix
 
-Mongo and Clerk are **shared** across local dev, staging, and production right
-now (by deliberate choice, to keep things simple) — the only real separation
-is at the Vercel deployment level.
+Staging and local dev have their **own** database, sign-in, chat and email
+rules (since December 2026). Nothing they do can reach a production user.
 
 | | Local dev | Staging (`staging` branch) | Production (`main` branch) |
 |---|---|---|---|
-| Mongo | production cluster (`Cluster0`, db `gt_2`) | same | same |
-| Clerk | production app (`relaxing-flounder-31`) | same | same |
-| Supabase | production project | same | same |
+| Mongo | `groupthat-dev` cluster, db `gt_2` | same as local | `Cluster0`, db `gt_2` |
+| Clerk | dev app `upward-mayfly-16` (email + phone code) | same as local | production app (`clerk.groupthatapp.com`) |
+| Supabase | "GroupThat-Staging" (`szrfvosflkhjptyamlbm`) | same as local | "Chat-Practice" (`dtvnalpytbyonvnpoojw`) |
+| Email | only `EMAIL_ALLOWLIST` addresses | same as local | real |
+| Premium | `seedStaging.js --premium on|off` | same as local | RevenueCat |
 | Backend | your machine, `npm run dev` | Vercel Preview Deployment | Vercel Production Deployment |
 | Backend URL | `http://<lan-ip>:5001` | `gt-2-git-staging-dallins-projects-b0f73770.vercel.app` (stable) | `gt-2-peach.vercel.app` |
-| Mobile build profile | `development` / `simulator` | `preview` / `emulator` | `production` |
+| Mobile build profile | `development` / `simulator` | `preview` / `emulator` | `testflight` (TestFlight + Play internal), `production` |
 | OTA channel | `development` | `preview` | `production` |
 
-A separate dev Mongo cluster (`groupthat-dev`) and dev Clerk app
-(`upward-mayfly-16`) were created during initial pipeline setup and still
-exist, but are **not currently used** — kept around in case a real dev/prod
-data split is revisited later. Supabase's Third-Party Auth still trusts both
-Clerk domains; only the production one is actively used.
+- **Guard:** outside Vercel Production the backend refuses to start if
+  `MONGO_URI` or `SUPABASE_URL` point at production (`src/config/guards.js`).
+  For a deliberate one-off script against production from your laptop, set
+  `ALLOW_PRODUCTION_DATA=yes` for that run only. Never set it in Vercel.
+- **Production chat trusts only the production Clerk app** (the dev app was
+  removed from its Third-Party Auth on 2026-12-05), so a staging build can't
+  read or write production chat.
+- **Switching installs:** a `development`/`preview` build only works with
+  staging accounts; your store or TestFlight build only works with your real
+  account. Keep both installed if you like; they're separate apps only in data.
+- **Test data:** sign in to a staging build, then from `backend/` run
+  `node src/scripts/seedStaging.js --owner <your staging Clerk id> [--premium on|off]`.
+  It's safe to re-run. On staging, Clerk test mode is on: phone numbers
+  +1 (any area code) 555-0100 to 555-0199 and email addresses containing
+  `+clerk_test` (e.g. `you+clerk_test@gmail.com`) get no real text or email and
+  verify with the code **424242**. Use a real email if you want to see the email.
+- **Staging cron jobs** (cron-job.org, against the stable staging URL):
+  reminder + auto-cancel every 15 minutes; regenerate, expire meetups, expire
+  polls, cleanup and RSVP-open hourly; no lifecycle emails.
 
 ## Environment variables
 
 - `backend/.env.example` and `mobile/.env.example` document every variable
   name each app expects. Copy to `backend/.env` / `mobile/.env.local`
-  (both gitignored) and fill in real values.
-- Vercel: Production and Preview scopes currently hold identical values for
-  `MONGO_URI` and the Clerk keys (see table above). Managed manually in the
-  Vercel dashboard/CLI.
+  (both gitignored) and fill in real values. Local dev uses the staging values.
+- Vercel: Production and Preview scopes hold **different** values for Mongo,
+  Clerk, Supabase, `CHAT_WEBHOOK_SECRET`, `EMAIL_ALLOWLIST`,
+  `PUBLIC_BASE_URL`/`INVITE_BASE_URL` and `PREMIUM_TEST_CLERK_IDS`.
 - EAS Environment Variables: one set per `development` / `preview` /
   `production` environment, referenced by each profile's `"environment"`
-  field in `mobile/eas.json`. Pull locally with
-  `eas env:pull --environment development`.
-- **Environment variables are managed manually, not by an assistant/script.**
-  This applies to Vercel, EAS, and every `.env*` file.
+  field in `mobile/eas.json`. `development` and `preview` hold staging values.
+  Pull locally with `eas env:pull --environment development`.
+- **Secret values (keys, passwords, webhook secrets) are entered by the owner
+  only.** An assistant may set non-secret values (URLs, flags, publishable
+  keys) with the owner's approval.
 
 ## Branching workflow
 

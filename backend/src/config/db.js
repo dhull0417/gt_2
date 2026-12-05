@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import {ENV} from "./env.js"
+import { assertSafeEnvironment } from "./guards.js";
 import { config as migrateMongoConfig, status as migrationStatus } from "migrate-mongo";
 import migrateConfig from "../../migrate-mongo-config.cjs";
 
@@ -33,6 +34,8 @@ export const connectDB = async () => {
         // src/migrations/) — letting Mongoose auto-build them here is unsafe for
         // changes like a new unique index, which Mongo silently refuses to build
         // over pre-existing violations instead of failing loudly.
+        // Throws (and exits below) if a non-production deploy points at production data.
+        assertSafeEnvironment();
         mongoose.set('autoIndex', ENV.NODE_ENV !== 'production');
         await mongoose.connect(ENV.MONGO_URI)
         console.log("Connected to DB successfully")

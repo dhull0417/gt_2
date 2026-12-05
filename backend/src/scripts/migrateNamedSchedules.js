@@ -23,8 +23,10 @@ import dotenv from "dotenv";
 dotenv.config();
 
 import mongoose from "mongoose";
+import { assertSafeEnvironment } from "../config/guards.js";
 
 async function migrate() {
+  assertSafeEnvironment();
   await mongoose.connect(process.env.MONGO_URI);
   console.log("Connected to MongoDB.");
 
